@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Sign in - GST Invoice Inbox{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <h1>GST Invoice Inbox</h1>
+  <p class="lead">Purchase invoice checking for CA firm accounts teams.</p>
+  <div class="card">
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ email or '' }}" required autofocus autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password">
+      </div>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+  </div>
+  <div class="credentials">
+    Sample accounts after you run the setup command:<br>
+    <span class="mono">admin@firm.local</span> / <span class="mono">Admin@2026</span> (all clients)<br>
+    <span class="mono">arjun@firm.local</span> / <span class="mono">Staff@2026</span> (two clients)<br>
+    <span class="mono">meera@firm.local</span> / <span class="mono">Staff@2026</span> (one client)
+  </div>
+</div>
+{% endblock %}

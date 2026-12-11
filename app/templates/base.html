@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GST Invoice Inbox{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{% if user %}
+<header class="topbar">
+  <span class="brand">GST Invoice Inbox</span>
+  <nav>
+    <a href="/dashboard" class="{{ 'active' if request.url.path == '/dashboard' else '' }}">Dashboard</a>
+    <a href="/upload" class="{{ 'active' if request.url.path.startswith('/upload') else '' }}">Inbox</a>
+    <a href="/invoices" class="{{ 'active' if request.url.path.startswith('/invoices') else '' }}">Invoices</a>
+    <a href="/register" class="{{ 'active' if request.url.path.startswith('/register') else '' }}">Register</a>
+    <a href="/clients" class="{{ 'active' if request.url.path == '/clients' else '' }}">Clients</a>
+    <a href="/audit" class="{{ 'active' if request.url.path == '/audit' else '' }}">Audit log</a>
+  </nav>
+  <span class="spacer"></span>
+  <span class="who">
+    {{ user.name }}{% if user.is_admin %} (admin){% endif %} &middot;
+    <form method="post" action="/logout"><button class="link" type="submit">Sign out</button></form>
+  </span>
+</header>
+{% endif %}
+<main>
+  {% for message in flash_messages %}
+  <div class="flash {{ message.kind }}">{{ message.text }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="foot">
+  GST Invoice Inbox v{{ version }} &middot; runs on this computer &middot; files and database are in the <span class="mono">data</span> folder
+  {% if not ocr_ready %} &middot; OCR engine not detected, scans need hand entry{% endif %}
+</footer>
+</body>
+</html>

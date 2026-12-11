@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ invoice.id }} - GST Invoice Inbox{% endblock %}
+{% block content %}
+{% set failed_fields = results|selectattr('passed', 'equalto', 0)|map(attribute='field')|list %}
+<h1>Invoice #{{ invoice.id }} <span class="pill {{ invoice.status }}">{{ invoice.status.replace('_', ' ') }}</span></h1>
+<p class="lead">
+  {{ invoice.client_name }} &middot; {{ invoice.fy_label }} &middot;
+  {{ invoice.filename }} &middot;
+  <a href="/documents/{{ invoice.document_id }}/file" target="_blank" rel="noopener">Open the original file</a>
+</p>
+
+{% if open_errors %}
+<div class="flash error">
+  {{ open_errors|length }} error(s) must be fixed before this invoice can be approved.
+</div>
+{% elif open_warnings %}
+<div class="flash info">{{ open_warnings|length }} warning(s). Approval is allowed, but read them first.</div>
+{% else %}
+<div class="flash success">All GST checks pass. This invoice is ready for approval.</div>
+{% endif %}
+
+<div class="review-grid">
+  <div>
+    <div class="docview">
+      {% if invoice.kind == 'pdf' %}
+        <iframe src="/documents/{{ invoice.document_id }}/file#view=FitH" title="Original invoice"></iframe>
+      {% else %}
+        <img src="/documents/{{ invoice.document_id }}/file" alt="Original invoice scan">
+      {% endif %}
+    </div>
+    <p class="small muted">Extraction method: {{ invoice.extraction_method }}. Values come from the document; check them against the image on the left.</p>
+  </div>
+
+  <div>
+    <h2 style="margin-top:0">Extracted fields</h2>
+    <div class="card">
+      <form method="post" action="/invoices/{{ invoice.id }}/review">
+        <div class="field {{ 'invalid' if 'supplier_name' in failed_fields else '' }}">
+          <label for="supplier_name">Supplier name</label>
+          <input type="text" id="supplier_name" name="supplier_name" value="{{ invoice.supplier_name }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+        </div>
+        <div class="field {{ 'invalid' if 'supplier_gstin' in failed_fields else '' }}">
+          <label for="supplier_gstin">Supplier GSTIN</label>
+          <input type="text" id="supplier_gstin" name="supplier_gstin" value="{{ invoice.supplier_gstin }}" maxlength="15" class="mono" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+        </div>
+        <div class="field {{ 'invalid' if 'invoice_number' in failed_fields else '' }}">
+          <label for="invoice_number">Invoice number</label>
+          <input type="text" id="invoice_number" name="invoice_number" value="{{ invoice.invoice_number }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+        </div>
+        <div class="field {{ 'invalid' if 'invoice_date' in failed_fields else '' }}">
+          <label for="invoice_date">Invoice date</label>
+          <input type="text" id="invoice_date" name="invoice_date" value="{{ invoice.invoice_date }}" placeholder="2026-04-12 (year-month-day)" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+          <div class="hint">Saved as year-month-day. Wrong dates are flagged against the financial year.</div>
+        </div>
+        <div class="field {{ 'invalid' if 'place_of_supply' in failed_fields else '' }}">
+          <label for="place_of_supply">Place of supply</label>
+          <input type="text" id="place_of_supply" name="place_of_supply" value="{{ invoice.place_of_supply }}" placeholder="27-Maharashtra" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+        </div>
+        <div class="grid cols-2">
+          <div class="field {{ 'invalid' if 'taxable_value' in failed_fields else '' }}">
+            <label for="taxable_value">Taxable value</label>
+            <input type="text" id="taxable_value" name="taxable_value" value="{{ invoice.taxable_value|money }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+          </div>
+          <div class="field {{ 'invalid' if 'total' in failed_fields else '' }}">
+            <label for="total">Invoice total</label>
+            <input type="text" id="total" name="total" value="{{ invoice.total|money }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+          </div>
+          <div class="field {{ 'invalid' if 'cgst' in failed_fields else '' }}">
+            <label for="cgst">CGST</label>
+            <input type="text" id="cgst" name="cgst" value="{{ invoice.cgst|money }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+          </div>
+          <div class="field {{ 'invalid' if 'sgst' in failed_fields else '' }}">
+            <label for="sgst">SGST</label>
+            <input type="text" id="sgst" name="sgst" value="{{ invoice.sgst|money }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+          </div>
+          <div class="field {{ 'invalid' if 'igst' in failed_fields else '' }}">
+            <label for="igst">IGST</label>
+            <input type="text" id="igst" name="igst" value="{{ invoice.igst|money }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+          </div>
+          <div class="field">
+            <label for="cess">Cess</label>
+            <input type="text" id="cess" name="cess" value="{{ invoice.cess|money }}" {{ 'disabled' if invoice.status == 'approved' else '' }}>
+          </div>
+        </div>
+        {% if invoice.status != 'approved' %}
+          <button class="primary" type="submit">Save changes and check again</button>
+        {% endif %}
+      </form>
+      {% if invoice.status == 'approved' %}
+        <p class="small muted">Approved invoices are locked. Reject this invoice to correct it, then upload it again.</p>
+      {% endif %}
+    </div>
+
+    <h2>Validation rules</h2>
+    <ul class="rules">
+      {% for result in results if not result.passed %}
+        <li class="{{ result.severity }}">
+          <span class="code">{{ result.rule_code }}</span>{{ result.message }}
+          {% if result.severity == 'error' %}<div class="small"><strong>Blocks approval.</strong></div>{% else %}<div class="small">Warning only.</div>{% endif %}
+        </li>
+      {% endfor %}
+      {% for result in results if result.passed %}
+        <li class="small"><span class="code">{{ result.rule_code }}</span>{{ result.message }} <span class="oknote">Passed</span></li>
+      {% endfor %}
+    </ul>
+
+    <h2>Decide</h2>
+    <div class="card">
+      <form method="post" action="/invoices/{{ invoice.id }}/approve">
+        <div class="field">
+          <label for="override_note">Override reason (only needed if errors stay open)</label>
+          <input type="text" id="override_note" name="override_note" placeholder="For example: supplier confirmed the amount by email on 10-12-2026">
+          <div class="hint">At least 10 characters. The reason is written to the audit log.</div>
+        </div>
+        <button class="primary" type="submit" {{ 'disabled' if invoice.status == 'approved' else '' }}>Approve for export</button>
+      </form>
+      <hr class="hr">
+      <form method="post" action="/invoices/{{ invoice.id }}/reject" class="row-actions">
+        <input type="text" name="reason" placeholder="Reason for rejecting" style="flex:1">
+        <button class="danger" type="submit">Reject</button>
+      </form>
+    </div>
+
+    {% if items %}
+    <h2>Line items (from the document)</h2>
+    <table>
+      <thead><tr><th>#</th><th>Description</th><th>HSN</th><th class="num">Qty</th><th class="num">Rate</th>
+        <th class="num">Taxable</th><th class="num">GST %</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td>{{ item.position }}</td>
+          <td>{{ item.description }}</td>
+          <td class="mono">{{ item.hsn_sac }}</td>
+          <td class="num">{{ '%g'|format(item.quantity) }}</td>
+          <td class="num">{{ item.rate|money }}</td>
+          <td class="num">{{ item.taxable_value|money }}</td>
+          <td class="num">{{ '%g'|format(item.gst_rate) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    <h2>Audit trail for this invoice</h2>
+    {% if history %}
+    <table>
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Change</th></tr></thead>
+      <tbody>
+      {% for entry in history %}
+        <tr>
+          <td class="small">{{ entry.at[:16].replace('T', ' ') }}</td>
+          <td class="small">{{ entry.user_name or 'system' }}</td>
+          <td class="small">{{ entry.action }}</td>
+          <td class="small">{{ entry.field }}{% if entry.old_value or entry.new_value %}: {{ entry.old_value }} &rarr; {{ entry.new_value }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="muted small">No entries yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

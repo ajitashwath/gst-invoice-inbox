@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Audit log - GST Invoice Inbox{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="lead">Every upload, field edit, approval and rejection, newest first. Entries cannot be changed or deleted from the app.</p>
+
+{% if entries %}
+<table>
+  <thead><tr><th>When (UTC)</th><th>User</th><th>Client</th><th>Record</th><th>Action</th><th>Change</th></tr></thead>
+  <tbody>
+  {% for entry in entries %}
+    <tr>
+      <td class="small">{{ entry.at[:16].replace('T', ' ') }}</td>
+      <td class="small">{{ entry.user_name or 'system' }}</td>
+      <td class="small">{{ entry.client_name or '-' }}</td>
+      <td class="small">
+        {% if entry.entity == 'invoice' and entry.client_name %}
+          <a href="/invoices/{{ entry.entity_id }}/review">invoice #{{ entry.entity_id }}</a>
+        {% else %}
+          {{ entry.entity }} #{{ entry.entity_id }}
+        {% endif %}
+      </td>
+      <td class="small">{{ entry.action }}</td>
+      <td class="small">{{ entry.field }}{% if entry.old_value or entry.new_value %}: {{ entry.old_value }} &rarr; {{ entry.new_value }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">No activity recorded yet.</div>
+{% endif %}
+{% endblock %}

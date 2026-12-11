@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Clients - GST Invoice Inbox{% endblock %}
+{% block content %}
+<h1>Clients</h1>
+<p class="lead">Each client has its own invoice inbox, financial years and audit trail. Staff see only the clients assigned to them.</p>
+
+{% if rows %}
+<table>
+  <thead><tr><th>Client</th><th>GSTIN</th><th>State</th><th>Financial years</th><th>Add year</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td><strong>{{ row.client.name }}</strong></td>
+      <td class="mono">{{ row.client.gstin }}</td>
+      <td>{{ state_names.get(row.client.state_code, row.client.state_code) }}</td>
+      <td>
+        {% for year in row.years %}
+          <div class="small">{{ year.label }} <span class="muted">({{ year.start_date }} to {{ year.end_date }})</span></div>
+        {% else %}
+          <span class="muted small">None yet</span>
+        {% endfor %}
+      </td>
+      <td>
+        <form method="post" action="/clients/{{ row.client.id }}/years" class="row-actions">
+          <input type="text" name="fy_label" placeholder="2026-27" style="max-width:110px" required>
+          <button class="secondary" type="submit">Add</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">No clients yet.</div>
+{% endif %}
+
+{% if user.is_admin %}
+<h2>Add a client</h2>
+<div class="card">
+  <form method="post" action="/clients">
+    <div class="grid cols-2">
+      <div class="field">
+        <label for="name">Client name</label>
+        <input type="text" id="name" name="name" placeholder="Sharma Textiles Pvt Ltd" required>
+      </div>
+      <div class="field">
+        <label for="gstin_value">GSTIN</label>
+        <input type="text" id="gstin_value" name="gstin_value" placeholder="27AABCS1234A1Z5" maxlength="15" required>
+        <div class="hint">The check character is verified before saving.</div>
+      </div>
+      <div class="field">
+        <label for="state_code">State code</label>
+        <input type="text" id="state_code" name="state_code" placeholder="27" maxlength="2">
+        <div class="hint">Leave empty to use the first two digits of the GSTIN.</div>
+      </div>
+      <div class="field">
+        <label for="fy_label">First financial year</label>
+        <input type="text" id="fy_label" name="fy_label" placeholder="2026-27" value="2026-27" required>
+        <div class="hint">One year per client, written as 2026-27.</div>
+      </div>
+    </div>
+    <button class="primary" type="submit">Add client</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

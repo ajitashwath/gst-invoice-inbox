@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Inbox - GST Invoice Inbox{% endblock %}
+{% block content %}
+<h1>Invoice inbox</h1>
+<p class="lead">Upload PDFs or photos of purchase invoices. Text PDFs are read directly; images go through OCR when Tesseract is installed.</p>
+
+{% if not selected %}
+  <div class="empty">No client is assigned to your account. Ask an admin to add one on the Clients page.</div>
+{% else %}
+<div class="card">
+  <form method="get" action="/upload" class="toolbar">
+    <div class="field">
+      <label for="client_id">Client</label>
+      <select id="client_id" name="client_id" onchange="this.form.submit()">
+        {% for client in clients %}
+          <option value="{{ client.id }}" {{ 'selected' if client.id == selected.id else '' }}>{{ client.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <noscript><button class="secondary" type="submit">Switch</button></noscript>
+  </form>
+
+  {% if years %}
+  <form method="post" action="/upload" enctype="multipart/form-data">
+    <div class="grid cols-2">
+      <div class="field">
+        <label for="fy_id">Financial year</label>
+        <select id="fy_id" name="fy_id" required>
+          {% for year in years %}<option value="{{ year.id }}">{{ year.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="files">Files (PDF, PNG, JPG, TIFF)</label>
+        <input type="file" id="files" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" required>
+        <div class="hint">Up to {{ max_mb }} MB per file. You can select many files at once.</div>
+      </div>
+    </div>
+    <button class="primary" type="submit">Upload and extract</button>
+  </form>
+
+  <hr class="hr">
+  <form method="post" action="/upload/watched" class="row-actions">
+    <input type="hidden" name="client_id" value="{{ selected.id }}">
+    <select name="fy_id" style="max-width:140px">
+      {% for year in years %}<option value="{{ year.id }}">{{ year.label }}</option>{% endfor %}
+    </select>
+    <button class="secondary" type="submit">Process watched folder</button>
+    <span class="small muted">Drop files into <span class="mono">{{ inbox_path }}</span> and press this button.</span>
+  </form>
+  {% else %}
+    <p class="muted">This client has no financial year yet. Add one on the <a href="/clients">Clients</a> page.</p>
+  {% endif %}
+</div>
+
+<h2>Recent files for {{ selected.name }}</h2>
+{% if recent %}
+<table>
+  <thead><tr><th>#</th><th>File</th><th>Uploaded</th><th>Status</th><th>Result</th><th></th></tr></thead>
+  <tbody>
+  {% for document in recent %}
+    <tr>
+      <td>{{ document.id }}</td>
+      <td class="mono">{{ document.filename }}</td>
+      <td class="small">{{ document.uploaded_at[:16].replace('T', ' ') }}</td>
+      <td><span class="pill {{ document.status }}">{{ document.status }}</span></td>
+      <td class="small">
+        {% if document.invoice_id %}
+          Invoice #{{ document.invoice_id }} &middot; <span class="pill {{ document.invoice_status }}">{{ document.invoice_status.replace('_', ' ') }}</span>
+        {% elif document.error %}
+          {{ document.error }}
+        {% else %}
+          -
+        {% endif %}
+      </td>
+      <td>
+        {% if document.invoice_id %}
+          <a href="/invoices/{{ document.invoice_id }}/review">Review</a>
+        {% else %}
+          <a href="/documents/{{ document.id }}/manual">Enter fields by hand</a>
+        {% endif %}
+        &middot; <a href="/documents/{{ document.id }}/file" target="_blank" rel="noopener">Open file</a>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">Nothing uploaded for this client yet.</div>
+{% endif %}
+{% endif %}
+{% endblock %}

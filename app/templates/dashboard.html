@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - GST Invoice Inbox{% endblock %}
+{% block content %}
+<h1>Processing dashboard</h1>
+<p class="lead">Invoices by status for each client. Errors block approval; warnings only need a look.</p>
+
+<div class="grid cols-4">
+  <div class="stat"><div class="value">{{ totals.review }}</div><div class="label">Need review</div></div>
+  <div class="stat"><div class="value">{{ totals.ready }}</div><div class="label">Ready to approve</div></div>
+  <div class="stat"><div class="value">{{ totals.approved }}</div><div class="label">Approved</div></div>
+  <div class="stat"><div class="value">{{ totals.pending_files }}</div><div class="label">Files with no data</div></div>
+</div>
+
+<h2>Clients</h2>
+{% if summary %}
+<table>
+  <thead>
+    <tr>
+      <th>Client</th><th>GSTIN</th><th class="num">Files</th><th class="num">Need review</th>
+      <th class="num">Ready</th><th class="num">Approved</th><th class="num">Rejected</th><th class="num">No data</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for item in summary %}
+    <tr>
+      <td><strong>{{ item.client.name }}</strong></td>
+      <td class="mono">{{ item.client.gstin }}</td>
+      <td class="num">{{ item.counts.documents }}</td>
+      <td class="num">{{ item.counts.review }}</td>
+      <td class="num">{{ item.counts.ready }}</td>
+      <td class="num">{{ item.counts.approved }}</td>
+      <td class="num">{{ item.counts.rejected }}</td>
+      <td class="num">{{ item.counts.failed }}</td>
+      <td><a href="/invoices?client_id={{ item.client.id }}">Open</a> &middot; <a href="/upload?client_id={{ item.client.id }}">Upload</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">No clients are assigned to your account yet. Ask an admin to add one on the Clients page.</div>
+{% endif %}
+
+{% if failed %}
+<h2>Files that could not be read</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>File</th><th>Client</th><th>Reason</th><th></th></tr></thead>
+    <tbody>
+    {% for document in failed %}
+      <tr>
+        <td class="mono">{{ document.filename }}</td>
+        <td>{{ document.client_name }}</td>
+        <td class="small">{{ document.error }}</td>
+        <td><a href="/documents/{{ document.id }}/manual">Enter fields by hand</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>Latest invoices</h2>
+{% if recent %}
+<table>
+  <thead><tr><th>#</th><th>Supplier</th><th>Invoice</th><th>Date</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for invoice in recent %}
+    <tr>
+      <td>{{ invoice.id }}</td>
+      <td>{{ invoice.supplier_name or '(no name)' }}<br><span class="small muted mono">{{ invoice.supplier_gstin }}</span></td>
+      <td class="mono">{{ invoice.invoice_number or '-' }}</td>
+      <td>{{ invoice.invoice_date or '-' }}</td>
+      <td class="num">{{ invoice.total|money }}</td>
+      <td><span class="pill {{ invoice.status }}">{{ invoice.status.replace('_', ' ') }}</span></td>
+      <td><a href="/invoices/{{ invoice.id }}/review">Review</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">No invoices yet. Open the Inbox, choose a client and upload a PDF or image.</div>
+{% endif %}
+{% endblock %}

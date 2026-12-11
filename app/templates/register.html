@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Purchase register - GST Invoice Inbox{% endblock %}
+{% block content %}
+<h1>Monthly purchase register</h1>
+<p class="lead">Totals for approved invoices. Change the status filter to include invoices still under review.</p>
+
+{% if not selected %}
+  <div class="empty">No client is assigned to your account.</div>
+{% else %}
+<form method="get" action="/register" class="toolbar card">
+  <div class="field">
+    <label for="client_id">Client</label>
+    <select id="client_id" name="client_id" onchange="this.form.submit()">
+      {% for client in clients %}
+        <option value="{{ client.id }}" {{ 'selected' if client.id == selected.id else '' }}>{{ client.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="fy_id">Financial year</label>
+    <select id="fy_id" name="fy_id">
+      {% for year in years %}
+        <option value="{{ year.id }}" {{ 'selected' if selected_fy and year.id == selected_fy.id else '' }}>{{ year.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="month">Month (optional)</label>
+    <input type="month" id="month" name="month" value="{{ month }}">
+  </div>
+  <div class="field">
+    <label for="status">Include</label>
+    <select id="status" name="status">
+      <option value="approved" {{ 'selected' if status == 'approved' else '' }}>Approved only</option>
+      <option value="" {{ 'selected' if status == '' else '' }}>All invoices</option>
+      <option value="needs_review" {{ 'selected' if status == 'needs_review' else '' }}>Needs review only</option>
+    </select>
+  </div>
+  <button class="primary" type="submit">Show</button>
+</form>
+
+{% if data %}
+<div class="grid cols-4">
+  <div class="stat"><div class="value">{{ data.totals.count }}</div><div class="label">Invoices</div></div>
+  <div class="stat"><div class="value">{{ data.totals.taxable|money }}</div><div class="label">Taxable value</div></div>
+  <div class="stat"><div class="value">{{ (data.totals.cgst + data.totals.sgst + data.totals.igst + data.totals.cess)|money }}</div><div class="label">GST</div></div>
+  <div class="stat"><div class="value">{{ data.totals.total|money }}</div><div class="label">Invoice total</div></div>
+</div>
+
+<h2>Export</h2>
+<div class="card row-actions">
+  <a class="button primary" href="/exports/csv?client_id={{ selected.id }}&fy_id={{ selected_fy.id }}{% if month %}&month={{ month }}{% endif %}">Download CSV</a>
+  <a class="button primary" href="/exports/tally.xml?client_id={{ selected.id }}&fy_id={{ selected_fy.id }}{% if month %}&month={{ month }}{% endif %}">Download Tally XML</a>
+  <span class="small muted">SVG exports hold approved invoices only. They are refused when nothing is approved.</span>
+</div>
+
+<h2>By month</h2>
+{% if data.months %}
+<table>
+  <thead><tr><th>Month</th><th class="num">Invoices</th><th class="num">Taxable</th><th class="num">GST</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for month_row in data.months %}
+    <tr>
+      <td>{{ month_row.label }}</td>
+      <td class="num">{{ month_row.count }}</td>
+      <td class="num">{{ month_row.taxable|money }}</td>
+      <td class="num">{{ month_row.tax|money }}</td>
+      <td class="num">{{ month_row.total|money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">No invoices for this selection.</div>
+{% endif %}
+
+<h2>By supplier GSTIN</h2>
+{% if data.suppliers %}
+<table>
+  <thead><tr><th>Supplier</th><th>GSTIN</th><th class="num">Invoices</th><th class="num">Taxable</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for supplier in data.suppliers %}
+    <tr>
+      <td>{{ supplier.name }}</td>
+      <td class="mono">{{ supplier.gstin }}</td>
+      <td class="num">{{ supplier.count }}</td>
+      <td class="num">{{ supplier.taxable|money }}</td>
+      <td class="num">{{ supplier.total|money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2>Invoices in this register</h2>
+{% if data.rows %}
+<table>
+  <thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th class="num">Taxable</th><th class="num">CGST</th>
+    <th class="num">SGST</th><th class="num">IGST</th><th class="num">Total</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for row in data.rows %}
+    <tr>
+      <td class="mono">{{ row.invoice_number }}</td>
+      <td>{{ row.invoice_date }}</td>
+      <td>{{ row.supplier_name }}</td>
+      <td class="num">{{ row.taxable_value|money }}</td>
+      <td class="num">{{ row.cgst|money }}</td>
+      <td class="num">{{ row.sgst|money }}</td>
+      <td class="num">{{ row.igst|money }}</td>
+      <td class="num">{{ row.total|money }}</td>
+      <td><span class="pill {{ row.status }}">{{ row.status.replace('_', ' ') }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

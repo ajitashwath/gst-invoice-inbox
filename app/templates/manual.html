@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Enter fields by hand - GST Invoice Inbox{% endblock %}
+{% block content %}
+<h1>Enter fields by hand</h1>
+<p class="lead">{{ document.filename }} for {{ document.client_name }} ({{ document.fy_label }}).</p>
+
+{% if document.error %}
+<div class="flash error">Automatic extraction did not work: {{ document.error }}</div>
+{% endif %}
+
+<div class="review-grid">
+  <div>
+    <div class="docview">
+      {% if document.kind == 'pdf' %}
+        <iframe src="/documents/{{ document.id }}/file#view=FitH" title="Original invoice"></iframe>
+      {% else %}
+        <img src="/documents/{{ document.id }}/file" alt="Original invoice scan">
+      {% endif %}
+    </div>
+    <form method="post" action="/documents/{{ document.id }}/reprocess" style="margin-top:12px">
+      <button class="secondary" type="submit">Try automatic extraction again</button>
+      <span class="small muted">Useful after installing the OCR engine.</span>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <form method="post" action="/documents/{{ document.id }}/manual">
+        <div class="field">
+          <label for="supplier_name">Supplier name</label>
+          <input type="text" id="supplier_name" name="supplier_name" value="{{ invoice.supplier_name if invoice else '' }}" required>
+        </div>
+        <div class="field">
+          <label for="supplier_gstin">Supplier GSTIN</label>
+          <input type="text" id="supplier_gstin" name="supplier_gstin" value="{{ invoice.supplier_gstin if invoice else '' }}" maxlength="15" class="mono" required>
+        </div>
+        <div class="field">
+          <label for="invoice_number">Invoice number</label>
+          <input type="text" id="invoice_number" name="invoice_number" value="{{ invoice.invoice_number if invoice else '' }}" required>
+        </div>
+        <div class="field">
+          <label for="invoice_date">Invoice date</label>
+          <input type="text" id="invoice_date" name="invoice_date" value="{{ invoice.invoice_date if invoice else '' }}" placeholder="2026-04-12" required>
+        </div>
+        <div class="field">
+          <label for="place_of_supply">Place of supply</label>
+          <input type="text" id="place_of_supply" name="place_of_supply" value="{{ invoice.place_of_supply if invoice else '' }}" placeholder="27-Maharashtra" required>
+        </div>
+        <div class="grid cols-2">
+          <div class="field">
+            <label for="taxable_value">Taxable value</label>
+            <input type="text" id="taxable_value" name="taxable_value" value="{{ invoice.taxable_value if invoice else '' }}" required>
+          </div>
+          <div class="field">
+            <label for="cgst">CGST</label>
+            <input type="text" id="cgst" name="cgst" value="{{ invoice.cgst if invoice else '0' }}">
+          </div>
+          <div class="field">
+            <label for="sgst">SGST</label>
+            <input type="text" id="sgst" name="sgst" value="{{ invoice.sgst if invoice else '0' }}">
+          </div>
+          <div class="field">
+            <label for="igst">IGST</label>
+            <input type="text" id="igst" name="igst" value="{{ invoice.igst if invoice else '0' }}">
+          </div>
+          <div class="field">
+            <label for="cess">Cess</label>
+            <input type="text" id="cess" name="cess" value="{{ invoice.cess if invoice else '0' }}">
+          </div>
+          <div class="field">
+            <label for="total">Invoice total</label>
+            <input type="text" id="total" name="total" value="{{ invoice.total if invoice else '' }}" required>
+          </div>
+        </div>
+        <button class="primary" type="submit">Save and check</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
